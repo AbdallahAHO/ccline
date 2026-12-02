@@ -1,5 +1,11 @@
 # Changelog
 
+# [1.8.0](https://github.com/AbdallahAHO/ccline/compare/v1.7.0...v1.8.0) (2026-12-02)
+
+### Features
+
+* show codex gateway sessions in the statusline ([26ca1a9](https://github.com/AbdallahAHO/ccline/commit/26ca1a9d85a749f8d857383aea71a96543330531))
+
 # [1.7.0](https://github.com/AbdallahAHO/ccline/compare/v1.6.0...v1.7.0) (2026-11-22)
 
 ### Features
