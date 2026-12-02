@@ -78,7 +78,7 @@ Only `bin/**` and `package.json` changes trigger the release workflow (see `.git
 
 ### Testing
 
-There is no automated test suite — this is a bash script rendering ANSI, not a library. The two checks you should always run before pushing:
+Run `bash tests/gateway-statusline.sh` for offline gateway fixtures and a native-Claude regression. The two checks you should always run before pushing:
 
 ```bash
 # Syntax check

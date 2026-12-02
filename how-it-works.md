@@ -83,6 +83,18 @@ Assembled into `$line1` in this order:
 3. **Cost** — `$33.03 · $8.1/h`: `.cost.total_cost_usd`, and per hour of `total_duration_ms` once the session is ten minutes old. The rate carries the colour: yellow from $10/h, red from $20/h. One `awk` pass.
 4. **Prompt cache** — from `.prompt_cache`: `cache til 10:12pm` is `expires_at` while `warm` is true, with `· 2 misses` when `misses` is above zero. It is a clock time because a countdown would freeze between renders. Once cold: `cache cold · 391k to rebuild` (`recache_tokens_if_cold`). Nothing is shown when `caching_observed` is false.
 
+## Gateway sessions
+
+Set `CCLINE_ROUTE=gateway` on the Claude process, not in your global shell config. The renderer uses `.model.id` from each redraw; an encoded CLIProxyAPI ID is decoded for display, not for compaction math. Unrecognised IDs show `Gateway`. Proxy renders exit before touching the Anthropic account cache, credentials or refresh code.
+
+The launcher may supply `CCLINE_QUOTA_FILE` (a regular, user-owned JSON file) and `CCLINE_QUOTA_BINDING` (an opaque identifier for the account serving this route). The launcher verifies the provider account, refreshes separately from the UI, and replaces the file atomically. ccline never handles a Codex token or starts a quota reader. Snapshot shape:
+
+```json
+{"binding":"example","observed_at":1900000000,"windows":[{"seconds":18000,"used_percent":25,"reset_at":1900014400}]}
+```
+
+Times are Unix seconds. A GPT model gets at most two rows: 5 hours and 7 days. A window must have a percentage between 0 and 100 and a future reset. A mismatched binding, an observation at least 15 minutes old, or a move to Kimi hides the rows. Missing quota is not 0%. Run `bash tests/gateway-statusline.sh` for an offline check.
+
 ## Rate limits — the two-source strategy
 
 Rate-limit bars (5h and 7d) are rendered by `render_rate_lines`, which takes `(five_hour_pct, five_hour_reset, seven_day_pct, seven_day_reset, show_current)` and doesn't care where the numbers came from. The `current` row is dropped when the plan has no 5-hour limit: the server's `limits[]` has no `session` row, its `five_hour` is null, and Claude Code sent no 5-hour window. Without `limits[]` to go by, the row stays. Two sources, in priority order:
