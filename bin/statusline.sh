@@ -161,6 +161,7 @@ esac
 
 eval "$(printf '%s' "$input" | jq -r \
     --arg user_settings "$user_settings" \
+    --arg route "${CCLINE_ROUTE:-}" \
     --arg env_window "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}" \
     --arg env_pct "${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-}" \
     --argjson env_compact_off "$env_compact_off" '
@@ -174,6 +175,9 @@ eval "$(printf '%s' "$input" | jq -r \
   (((try ($user_settings | fromjson) catch null) | objects) // {}) as $settings
   | ((.context_window.context_window_size | numbers | floor) // 200000) as $ctx
   | (.model.id // "" | tostring) as $model_id
+  | (if $route == "gateway" then ($model_id | ascii_downcase |
+       if startswith("claude-fable-5-dd-") then ltrimstr("claude-fable-5-dd-") | explode | reverse | implode else . end)
+     else "" end) as $backend_id
   # Auto-compact, as Claude Code computes it: the window is the model window
   # or a smaller configured one (env, then per-model setting, then setting);
   # 20k of it is reserved for output; compaction starts 13k below that, or at
@@ -193,7 +197,11 @@ eval "$(printf '%s' "$input" | jq -r \
   "cache_misses=" + (($cache.misses | numbers | floor) // 0 | tostring),
   "cache_cold_cost=" + (($cache.recache_tokens_if_cold | numbers | floor) // 0 | tostring),
   "has_input_five_hour=" + (.rate_limits.five_hour != null | tostring),
+  "gateway_model=" + ($backend_id | if test("^(gpt|kimi)-[a-z0-9.-]+$") then . else "" end | @sh),
   "model_name=" + (.model.display_name // "Claude" | @sh),
+  "gateway_label=" + ((.model.display_name // "" | strings) as $label
+    | if ($label | test("^[A-Za-z0-9 ._-]+$")) and ($label | ascii_downcase | gsub(" "; "-")) == $backend_id
+      then $label else $backend_id end | @sh),
   "cwd=" + (.workspace.current_dir // "" | @sh),
   "project_dir=" + (.workspace.project_dir // "" | @sh),
   "ctx_size=" + ($ctx | tostring),
@@ -242,6 +250,15 @@ model_short=$(printf '%s' "$model_name" | sed -E \
     -e 's/Haiku /H/' \
     -e 's/ *\(1M context\)/ 1M/' \
     -e 's/ *\(200K context\)//')
+
+if [ "${CCLINE_ROUTE:-}" = gateway ]; then
+    case "$gateway_model" in
+        gpt-*) model_short="Codex: $gateway_label" ;;
+        kimi-*) model_short="$gateway_label" ;;
+        *) model_short="Gateway" ;;
+    esac
+    session_cost=0
+fi
 
 # Effort is the live value from the input JSON (.effort.level), which reflects
 # session-only overrides like `/effort max`. Older Claude Code builds omit it,
@@ -389,7 +406,7 @@ fi
 # Crossed the fixed 200k-token threshold. This is NOT a downgrade — the flag is
 # independent of context-window size; on 1M models it just means long-context
 # (2× pricing) territory. Yellow caution, not a red error.
-if [ "$exceeds_200k" = "true" ]; then
+if [ "$exceeds_200k" = "true" ] && [ "${CCLINE_ROUTE:-}" != gateway ]; then
     line1+=" ${yellow}⚠ 200k+${reset}"
 fi
 
@@ -461,6 +478,26 @@ if [ "$cache_state" = warm ] && [ "$cache_expires" -gt 0 ]; then
 elif [ "$cache_state" = cold ]; then
     line2+="${sep}${dim}cache cold${reset}"
     [ "$cache_cold_cost" -gt 0 ] && line2+=" ${dim}· $(format_tokens "$cache_cold_cost") to rebuild${reset}"
+fi
+
+# Gateway launches supply an account-bound snapshot; never open the native usage cache here.
+if [ "${CCLINE_ROUTE:-}" = gateway ]; then
+    printf '%b\n' "$line1" "$line2"
+    case "$gateway_model" in gpt-*) ;; *) exit 0 ;; esac
+    quota_file=${CCLINE_QUOTA_FILE:-}
+    [ -n "${CCLINE_QUOTA_BINDING:-}" ] && [ -f "$quota_file" ] && [ ! -L "$quota_file" ] && [ -O "$quota_file" ] || exit 0
+    while read -r seconds used reset_at; do
+        case "$seconds" in 18000) label='5h'; style=time ;; 604800) label='weekly'; style=datetime ;; *) continue ;; esac
+        printf '%b\n' "${white}$(printf '%-7s' "$label")${reset} $(build_bar "$used" 8) $(color_for_pct "$used")$(printf '%3d' "$used")% used${reset} ${dim}resets${reset} $(format_reset_time "$reset_at" "$style")"
+    done < <(jq -r --arg binding "$CCLINE_QUOTA_BINDING" '
+      now as $now | select(.binding == $binding and (.observed_at | type) == "number"
+        and .observed_at <= $now and .observed_at > $now - 900)
+      | [.windows[]? | select((.seconds == 18000 or .seconds == 604800)
+          and (.used_percent | type) == "number" and .used_percent >= 0 and .used_percent <= 100
+          and (.reset_at | type) == "number" and .reset_at > $now and .reset_at <= $now + .seconds + 60)]
+      | group_by(.seconds)[] | select(length == 1) | .[0] | [.seconds,(.used_percent | floor),(.reset_at | floor)] | @tsv
+    ' < "$quota_file" 2>/dev/null)
+    exit 0
 fi
 
 # ── OAuth token resolution ──────────────────────────────

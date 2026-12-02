@@ -48,6 +48,13 @@ ctx ●●●○○○○○ 412k/967k · ~24 turns | $24.18 · $8.1/h | cache t
 - **Cost** with its rate once the session is ten minutes old (`$8.1/h`); the rate turns yellow at $10/h and red at $20/h.
 - **Prompt cache** — `cache til 10:12pm` is when the next message would have to rebuild it, with `· 2 misses` when it was rebuilt mid-session. Once it expires: `cache cold · 391k to rebuild`.
 
+**Codex through a gateway.** When your launcher sets `CCLINE_ROUTE=gateway`, the model label follows `/model`. Context, effort and git still work. Claude dollar estimates and Anthropic account limits are hidden. If the launcher supplies a fresh [account-matched quota snapshot](./how-it-works.md#gateway-sessions), you also get the Codex windows your account reports. These percentages are **used**, not remaining:
+
+```text
+5h      ●●○○○○○○  25% used resets 3pm
+weekly  ●○○○○○○○  10% used resets fri 7pm
+```
+
 **Lines 3+ — Limits (Pro / Max / Ultra)**
 ```
 # Ultra: weekly limits only
