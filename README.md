@@ -55,6 +55,8 @@ ctx ●●●○○○○○ 412k/967k · ~24 turns | $24.18 · $8.1/h | cache t
 weekly  ●○○○○○○○  10% used resets fri 7pm
 ```
 
+**Local models.** When your launcher sets `CCLINE_ROUTE=local` (for example Claude Code pointed at LM Studio), the label reads `Local: <model id>`. Context, compaction warnings, effort and git still work, measured against the window Claude Code reports, so set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to the model's real window. Cost, the prompt-cache clock and Anthropic account limits are hidden, since none of them apply.
+
 **Lines 3+ — Limits (Pro / Max / Ultra)**
 ```
 # Ultra: weekly limits only

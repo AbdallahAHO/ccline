@@ -95,6 +95,10 @@ The launcher may supply `CCLINE_QUOTA_FILE` (a regular, user-owned JSON file) an
 
 Times are Unix seconds. A GPT model gets at most two rows: 5 hours and 7 days. A window must have a percentage between 0 and 100 and a future reset. A mismatched binding, an observation at least 15 minutes old, or a move to Kimi hides the rows. Missing quota is not 0%. Run `bash tests/gateway-statusline.sh` for an offline check.
 
+## Local sessions
+
+Set `CCLINE_ROUTE=local` on the Claude process when it talks to a model on your own machine. The label is `Local:` plus `.model.display_name`. Session cost, the prompt-cache segment and the `200k+` badge are hidden: there is no bill, and Claude Code's cache clock describes Anthropic's cache, not the local server's. The render exits after line 2, before the Anthropic account cache, credentials or refresh code. Context and compaction use `.context_window.context_window_size`, which Claude Code takes from `CLAUDE_CODE_MAX_CONTEXT_TOKENS` for a model it does not know (otherwise it assumes 1M). Run `bash tests/local-statusline.sh` for an offline check.
+
 ## Rate limits — the two-source strategy
 
 Rate-limit bars (5h and 7d) are rendered by `render_rate_lines`, which takes `(five_hour_pct, five_hour_reset, seven_day_pct, seven_day_reset, show_current)` and doesn't care where the numbers came from. The `current` row is dropped when the plan has no 5-hour limit: the server's `limits[]` has no `session` row, its `five_hour` is null, and Claude Code sent no 5-hour window. Without `limits[]` to go by, the row stays. Two sources, in priority order:

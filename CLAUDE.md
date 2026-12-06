@@ -78,7 +78,7 @@ Only `bin/**` and `package.json` changes trigger the release workflow (see `.git
 
 ### Testing
 
-Run `bash tests/gateway-statusline.sh` for offline gateway fixtures and a native-Claude regression. The two checks you should always run before pushing:
+Run `bash tests/gateway-statusline.sh` for offline gateway fixtures and a native-Claude regression, and `bash tests/local-statusline.sh` for the local-model route. The two checks you should always run before pushing:
 
 ```bash
 # Syntax check
