@@ -1,5 +1,11 @@
 # Changelog
 
+# [1.9.0](https://github.com/AbdallahAHO/ccline/compare/v1.8.0...v1.9.0) (2026-12-06)
+
+### Features
+
+* **statusline:** show local model sessions ([8c8e5a3](https://github.com/AbdallahAHO/ccline/commit/8c8e5a3312440df95b39d0377110bd4a877143d9))
+
 # [1.8.0](https://github.com/AbdallahAHO/ccline/compare/v1.7.0...v1.8.0) (2026-12-02)
 
 ### Features
