@@ -251,7 +251,13 @@ model_short=$(printf '%s' "$model_name" | sed -E \
     -e 's/ *\(1M context\)/ 1M/' \
     -e 's/ *\(200K context\)//')
 
-if [ "${CCLINE_ROUTE:-}" = gateway ]; then
+# A local model (claudel → LM Studio) is labelled by its id; nothing is billed, and
+# Claude Code's cache clock describes Anthropic's cache, not the local server's.
+if [ "${CCLINE_ROUTE:-}" = local ]; then
+    model_short="Local: $model_name"
+    session_cost=0
+    cache_state=""
+elif [ "${CCLINE_ROUTE:-}" = gateway ]; then
     case "$gateway_model" in
         gpt-*) model_short="Codex: $gateway_label" ;;
         kimi-*) model_short="$gateway_label" ;;
@@ -406,7 +412,7 @@ fi
 # Crossed the fixed 200k-token threshold. This is NOT a downgrade — the flag is
 # independent of context-window size; on 1M models it just means long-context
 # (2× pricing) territory. Yellow caution, not a red error.
-if [ "$exceeds_200k" = "true" ] && [ "${CCLINE_ROUTE:-}" != gateway ]; then
+if [ "$exceeds_200k" = "true" ] && [ -z "${CCLINE_ROUTE:-}" ]; then
     line1+=" ${yellow}⚠ 200k+${reset}"
 fi
 
@@ -478,6 +484,12 @@ if [ "$cache_state" = warm ] && [ "$cache_expires" -gt 0 ]; then
 elif [ "$cache_state" = cold ]; then
     line2+="${sep}${dim}cache cold${reset}"
     [ "$cache_cold_cost" -gt 0 ] && line2+=" ${dim}· $(format_tokens "$cache_cold_cost") to rebuild${reset}"
+fi
+
+# Local sessions have no account limits; never open the native usage cache for them.
+if [ "${CCLINE_ROUTE:-}" = local ]; then
+    printf '%b\n' "$line1" "$line2"
+    exit 0
 fi
 
 # Gateway launches supply an account-bound snapshot; never open the native usage cache here.
